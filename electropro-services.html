@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroPro — Hizmetler</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+.dashboard { display:flex; min-height:100vh; }
+.service-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:var(--space-4); }
+.service-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:var(--space-5); transition:all var(--duration-normal); position:relative; overflow:hidden; }
+.service-card:hover { border-color:var(--yellow-500); transform:translateY(-4px); }
+.service-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--yellow-500),var(--yellow-400)); opacity:0; transition:opacity var(--duration-normal); }
+.service-card:hover::before { opacity:1; }
+.service-icon { width:48px; height:48px; border-radius:var(--radius-lg); background:rgba(234,179,8,0.12); display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:var(--space-3); }
+.service-price { font-size:var(--text-2xl); font-weight:800; color:var(--yellow-500); margin:var(--space-3) 0; }
+.service-meta { display:flex; gap:var(--space-4); font-size:var(--text-xs); color:var(--text-muted); margin-top:var(--space-3); }
+.toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">⚡</div>
+      <div class="sidebar-brand-text">ElectroPro</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="sidebar-nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+      <a href="electropro-jobs.html" class="sidebar-nav-item"><span class="nav-icon">🔧</span><span>İş Emirleri</span></a>
+      <a href="electropro-customers.html" class="sidebar-nav-item"><span class="nav-icon">👥</span><span>Müşteriler</span></a>
+      <a href="electropro-services.html" class="sidebar-nav-item active"><span class="nav-icon">⚡</span><span>Hizmetler</span></a>
+      <a href="electropro-staff.html" class="sidebar-nav-item"><span class="nav-icon">👷</span><span>Personel</span></a>
+      <a href="electropro-inventory.html" class="sidebar-nav-item"><span class="nav-icon">📦</span><span>Stok</span></a>
+      <a href="electropro-equipment.html" class="sidebar-nav-item"><span class="nav-icon">🚐</span><span>Ekipman</span></a>
+      <a href="electropro-quotes.html" class="sidebar-nav-item"><span class="nav-icon">📋</span><span>Teklifler</span></a>
+      <a href="electropro-calendar.html" class="sidebar-nav-item"><span class="nav-icon">📅</span><span>Takvim</span></a>
+      <a href="electropro-maintenance.html" class="sidebar-nav-item"><span class="nav-icon">🔔</span><span>Bakım</span></a>
+      <a href="electropro-reports.html" class="sidebar-nav-item"><span class="nav-icon">📈</span><span>Raporlar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="Auth.logout()"><span>🚪</span> <span>Çıkış</span></button>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div><h1>Hizmetler</h1><p style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;">Elektrik, tesisat, HVAC ve güvenlik hizmet kataloğu</p></div>
+      <div style="display:flex;gap:8px;">
+        <select class="form-select" id="catFilter" onchange="filterServices()"><option value="">Tüm Kategoriler</option><option>Elektrik</option><option>Tesisat</option><option>HVAC</option></select>
+        <button class="btn btn-secondary btn-sm" onclick="ThemeManager.toggle()">🌓</button>
+        <button class="btn btn-primary" onclick="ModalManager.open('serviceModal')">➕ Yeni</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div style="display:grid;grid-template-columns:1fr 300px;gap:var(--space-6);">
+        <div class="service-grid" id="serviceGrid"></div>
+        <div class="card" style="height:fit-content;">
+          <h4 style="margin-bottom:16px;">Gelir Dağılımı</h4>
+          <canvas id="serviceChart" height="200"></canvas>
+          <div class="divider"></div>
+          <div style="font-size:var(--text-sm);color:var(--text-muted);">
+            <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Elektrik</span><span style="color:var(--yellow-500);font-weight:600;">€22,710</span></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Tesisat</span><span style="color:var(--info-500);font-weight:600;">€8,740</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>HVAC</span><span style="color:var(--success-500);font-weight:600;">€18,720</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- New Service Modal -->
+<div class="modal-overlay" id="serviceModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Yeni Hizmet</h3><button class="btn btn-ghost btn-icon-sm" onclick="ModalManager.close('serviceModal')">✕</button></div>
+    <div class="modal-body">
+      <form onsubmit="createService(event)">
+        <div class="form-group"><label class="form-label">Hizmet Adı</label><input type="text" class="form-input" id="svcName" required></div>
+        <div class="form-group"><label class="form-label">Kategori</label><select class="form-select" id="svcCategory"><option>Elektrik</option><option>Tesisat</option><option>HVAC</option><option>Bakım</option></select></div>
+        <div class="form-group"><label class="form-label">Fiyat (€)</label><input type="number" class="form-input" id="svcPrice" required></div>
+        <div class="form-group"><label class="form-label">Süre (dakika)</label><input type="number" class="form-input" id="svcDuration" required></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Oluştur</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/export.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+const icons = { 'Elektrik': '⚡', 'Tesisat': '💧', 'HVAC': '🌡️', 'Bakım': '🔧', 'Koruma': '🛡️' };
+
+function renderServices(data) {
+  const grid = document.getElementById('serviceGrid');
+  grid.innerHTML = '';
+  data.forEach(s => {
+    grid.innerHTML += `
+      <div class="service-card">
+        <div class="service-icon">${icons[s.category] || '🔧'}</div>
+        <div style="font-size:var(--text-xs);color:var(--yellow-500);font-weight:600;">${s.category}</div>
+        <h4 style="margin:8px 0;">${s.name}</h4>
+        <div class="service-price">€${s.price}</div>
+        <div class="service-meta">
+          <span>⏱️ ${Math.round(s.duration/60)} saat</span>
+          <span>💶 €${s.revenue} gelir</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:12px;width:100%;" onclick="showToast('${s.name} seçildi', 'info')">Düzenle</button>
+      </div>`;
+  });
+}
+
+renderServices(DemoData.services);
+
+function filterServices() {
+  const cat = document.getElementById('catFilter').value;
+  const filtered = cat ? DemoData.services.filter(s => s.category === cat) : DemoData.services;
+  renderServices(filtered);
+}
+
+function createService(e) {
+  e.preventDefault();
+  const newSvc = {
+    id: DemoData.services.length + 1,
+    name: document.getElementById('svcName').value,
+    category: document.getElementById('svcCategory').value,
+    price: parseInt(document.getElementById('svcPrice').value),
+    duration: parseInt(document.getElementById('svcDuration').value),
+    revenue: 0
+  };
+  DemoData.services.unshift(newSvc);
+  renderServices(DemoData.services);
+  ModalManager.close('serviceModal');
+  showToast('Hizmet eklendi: ' + newSvc.name, 'success');
+}
+
+// Chart
+new Chart(document.getElementById('serviceChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Elektrik','Tesisat','HVAC'],
+    datasets: [{ data: [22710,8740,18720], backgroundColor: ['#eab308','#3b82f6','#10b981'], borderWidth:0 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, cutout:'70%' }
+});
+</script>
+</body>
+</html>

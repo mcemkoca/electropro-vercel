@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroPro — Bakım Sözleşmeleri</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+.dashboard { display:flex; min-height:100vh; }
+.maint-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:var(--space-5); margin-bottom:var(--space-4); transition:all var(--duration-normal); }
+.maint-card:hover { border-color:var(--yellow-500); }
+.maint-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:var(--space-4); flex-wrap:wrap; gap:var(--space-3); }
+.maint-plan { display:inline-block; padding:4px 12px; border-radius:var(--radius-full); font-size:var(--text-xs); font-weight:600; background:rgba(234,179,8,0.12); color:var(--yellow-500); }
+.maint-services { display:flex; flex-wrap:wrap; gap:6px; margin:var(--space-3) 0; }
+.maint-services span { font-size:var(--text-xs); padding:3px 10px; border-radius:var(--radius-full); background:var(--bg-tertiary); color:var(--text-muted); }
+.maint-dates { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-4); margin-top:var(--space-4); padding-top:var(--space-4); border-top:1px solid var(--border-color); }
+.maint-dates .label { font-size:var(--text-xs); color:var(--text-muted); }
+.maint-dates .value { font-weight:600; font-size:var(--text-sm); }
+.progress-bar { height:6px; border-radius:var(--radius-full); background:var(--bg-tertiary); overflow:hidden; margin-top:var(--space-3); }
+.progress-fill { height:100%; border-radius:var(--radius-full); background:linear-gradient(90deg,var(--yellow-500),var(--yellow-400)); }
+.toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">⚡</div>
+      <div class="sidebar-brand-text">ElectroPro</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="sidebar-nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+      <a href="electropro-jobs.html" class="sidebar-nav-item"><span class="nav-icon">🔧</span><span>İş Emirleri</span></a>
+      <a href="electropro-customers.html" class="sidebar-nav-item"><span class="nav-icon">👥</span><span>Müşteriler</span></a>
+      <a href="electropro-services.html" class="sidebar-nav-item"><span class="nav-icon">⚡</span><span>Hizmetler</span></a>
+      <a href="electropro-staff.html" class="sidebar-nav-item"><span class="nav-icon">👷</span><span>Personel</span></a>
+      <a href="electropro-inventory.html" class="sidebar-nav-item"><span class="nav-icon">📦</span><span>Stok</span></a>
+      <a href="electropro-equipment.html" class="sidebar-nav-item"><span class="nav-icon">🚐</span><span>Ekipman</span></a>
+      <a href="electropro-quotes.html" class="sidebar-nav-item"><span class="nav-icon">📋</span><span>Teklifler</span></a>
+      <a href="electropro-calendar.html" class="sidebar-nav-item"><span class="nav-icon">📅</span><span>Takvim</span></a>
+      <a href="electropro-maintenance.html" class="sidebar-nav-item active"><span class="nav-icon">🔔</span><span>Bakım</span></a>
+      <a href="electropro-reports.html" class="sidebar-nav-item"><span class="nav-icon">📈</span><span>Raporlar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="Auth.logout()"><span>🚪</span> <span>Çıkış</span></button>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div><h1>Bakım Sözleşmeleri</h1><p style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;">Yıllık bakım planları, hatırlatmalar ve sözleşme yönetimi</p></div>
+      <div style="display:flex;gap:8px;">
+        <div class="search-box"><span class="icon">🔍</span><input type="text" class="form-input" id="maintSearch" placeholder="Ara..." oninput="filterMaint()"></div>
+        <button class="btn btn-secondary btn-sm" onclick="ThemeManager.toggle()">🌓</button>
+        <button class="btn btn-primary" onclick="ModalManager.open('maintModal')">➕ Yeni</button>
+        <button class="btn btn-secondary" onclick="ElectroProExport.exportCSV('#maintTable', 'bakim')">📥 CSV</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div class="stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-4);margin-bottom:var(--space-6);">
+        <div class="stat-card"><div class="stat-label">Aktif Sözleşme</div><div class="stat-value" data-target="5">0</div></div>
+        <div class="stat-card"><div class="stat-label">Yaklaşan Ziyaret</div><div class="stat-value" style="color:var(--warning-500);" data-target="3">0</div></div>
+        <div class="stat-card"><div class="stat-label">Yıllık Gelir</div><div class="stat-value" data-prefix="€" data-target="6250">0</div></div>
+      </div>
+      <div id="maintList"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="maintModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Yeni Bakım Sözleşmesi</h3><button class="btn btn-ghost btn-icon-sm" onclick="ModalManager.close('maintModal')">✕</button></div>
+    <div class="modal-body">
+      <form onsubmit="createMaint(event)">
+        <div class="form-group"><label class="form-label">Müşteri</label><select class="form-select" id="mCustomer"></select></div>
+        <div class="form-group"><label class="form-label">Plan Adı</label><input type="text" class="form-input" id="mPlan" required></div>
+        <div class="form-group"><label class="form-label">Hizmetler</label><select class="form-select" id="mServices" multiple style="height:100px;"></select></div>
+        <div class="form-group"><label class="form-label">Başlangıç</label><input type="date" class="form-input" id="mStart" required></div>
+        <div class="form-group"><label class="form-label">Bitiş</label><input type="date" class="form-input" id="mEnd" required></div>
+        <div class="form-group"><label class="form-label">Yıllık Ücret (€)</label><input type="number" class="form-input" id="mPrice" required></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Oluştur</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/export.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+const mCSel = document.getElementById('mCustomer');
+DemoData.customers.forEach(c => mCSel.innerHTML += `<option>${c.name}</option>`);
+const mSSel = document.getElementById('mServices');
+DemoData.services.forEach(s => mSSel.innerHTML += `<option>${s.name}</option>`);
+document.getElementById('mStart').value = new Date().toISOString().slice(0,10);
+const endD = new Date(); endD.setFullYear(endD.getFullYear()+1);
+document.getElementById('mEnd').value = endD.toISOString().slice(0,10);
+
+function renderMaint(data) {
+  const list = document.getElementById('maintList');
+  list.innerHTML = '';
+  data.forEach(m => {
+    const sClass = m.status === 'Aktif' ? 'badge-done' : 'badge-emergency';
+    const servicesHtml = m.services.map(s => `<span>${s}</span>`).join('');
+    const progress = m.status === 'Aktif' ? 45 : 0;
+    list.innerHTML += `
+      <div class="maint-card">
+        <div class="maint-header">
+          <div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:4px;">#${m.id}</div>
+            <h4 style="margin:0;">${m.customer}</h4>
+            <span class="maint-plan">${m.plan}</span>
+          </div>
+          <div style="text-align:right;">
+            <div class="quote-total" style="font-size:var(--text-xl);">€${m.price}</div>
+            <span class="badge ${sClass}">${m.status}</span>
+          </div>
+        </div>
+        <div class="maint-services">${servicesHtml}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+        <div class="maint-dates">
+          <div><div class="label">Başlangıç</div><div class="value">${m.startDate}</div></div>
+          <div><div class="label">Son Ziyaret</div><div class="value">${m.lastVisit}</div></div>
+          <div><div class="label">Sonraki Ziyaret</div><div class="value" style="color:var(--yellow-500);">${m.nextVisit}</div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:var(--space-4);">
+          <button class="btn btn-primary btn-sm" onclick="showToast('Ziyaret planlandı: ${m.customer}', 'success')">📅 Planla</button>
+          <button class="btn btn-secondary btn-sm" onclick="showToast('Hatırlatma gönderildi', 'info')">🔔 Hatırlat</button>
+        </div>
+      </div>`;
+  });
+}
+
+renderMaint(DemoData.maintenance);
+
+function filterMaint() {
+  const q = document.getElementById('maintSearch').value.toLowerCase();
+  const filtered = DemoData.maintenance.filter(m => m.customer.toLowerCase().includes(q) || m.plan.toLowerCase().includes(q));
+  renderMaint(filtered);
+}
+
+function createMaint(e) {
+  e.preventDefault();
+  const newM = {
+    id: DemoData.maintenance.length + 1,
+    customer: document.getElementById('mCustomer').value,
+    plan: document.getElementById('mPlan').value,
+    services: Array.from(document.getElementById('mServices').selectedOptions).map(o => o.value),
+    startDate: document.getElementById('mStart').value.split('-').reverse().join(' '),
+    endDate: document.getElementById('mEnd').value.split('-').reverse().join(' '),
+    price: parseInt(document.getElementById('mPrice').value),
+    status: 'Aktif',
+    lastVisit: '-',
+    nextVisit: document.getElementById('mStart').value.split('-').reverse().join(' ')
+  };
+  DemoData.maintenance.unshift(newM);
+  renderMaint(DemoData.maintenance);
+  ModalManager.close('maintModal');
+  showToast('Bakım sözleşmesi oluşturuldu: ' + newM.plan, 'success');
+}
+
+setTimeout(animateCounters, 300);
+</script>
+</body>
+</html>

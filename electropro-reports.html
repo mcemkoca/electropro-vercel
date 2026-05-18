@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroPro — Raporlar</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+.dashboard { display:flex; min-height:100vh; }
+.report-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(400px,1fr)); gap:var(--space-6); }
+.report-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:var(--space-6); }
+.report-card h4 { margin-bottom:var(--space-4); }
+.kpi-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:var(--space-4); margin-bottom:var(--space-6); }
+.kpi-box { background:var(--bg-secondary); border-radius:var(--radius-md); padding:var(--space-4); text-align:center; }
+.kpi-box .value { font-size:var(--text-2xl); font-weight:800; color:var(--yellow-500); }
+.kpi-box .label { font-size:var(--text-xs); color:var(--text-muted); margin-top:4px; }
+.toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">⚡</div>
+      <div class="sidebar-brand-text">ElectroPro</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="sidebar-nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+      <a href="electropro-jobs.html" class="sidebar-nav-item"><span class="nav-icon">🔧</span><span>İş Emirleri</span></a>
+      <a href="electropro-customers.html" class="sidebar-nav-item"><span class="nav-icon">👥</span><span>Müşteriler</span></a>
+      <a href="electropro-services.html" class="sidebar-nav-item"><span class="nav-icon">⚡</span><span>Hizmetler</span></a>
+      <a href="electropro-staff.html" class="sidebar-nav-item"><span class="nav-icon">👷</span><span>Personel</span></a>
+      <a href="electropro-inventory.html" class="sidebar-nav-item"><span class="nav-icon">📦</span><span>Stok</span></a>
+      <a href="electropro-equipment.html" class="sidebar-nav-item"><span class="nav-icon">🚐</span><span>Ekipman</span></a>
+      <a href="electropro-quotes.html" class="sidebar-nav-item"><span class="nav-icon">📋</span><span>Teklifler</span></a>
+      <a href="electropro-calendar.html" class="sidebar-nav-item"><span class="nav-icon">📅</span><span>Takvim</span></a>
+      <a href="electropro-maintenance.html" class="sidebar-nav-item"><span class="nav-icon">🔔</span><span>Bakım</span></a>
+      <a href="electropro-reports.html" class="sidebar-nav-item active"><span class="nav-icon">📈</span><span>Raporlar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="Auth.logout()"><span>🚪</span> <span>Çıkış</span></button>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div><h1>Raporlar</h1><p style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;">Gelir, iş tamamlanma oranı ve acil çağrı analizi</p></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="ThemeManager.toggle()">🌓</button>
+        <button class="btn btn-secondary" onclick="showToast('Rapor indiriliyor...', 'info')">📥 İndir</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div class="kpi-row">
+        <div class="kpi-box"><div class="value" data-target="28500" data-prefix="€">0</div><div class="label">Aylık Gelir</div></div>
+        <div class="kpi-box"><div class="value" data-target="94" data-suffix="%">0</div><div class="label">Tamamlanma</div></div>
+        <div class="kpi-box"><div class="value" style="color:var(--error-500);" data-target="12">0</div><div class="label">Acil Çağrı</div></div>
+        <div class="kpi-box"><div class="value" data-target="4.2" data-suffix="h">0</div><div class="label">Ort. Tamamlanma</div></div>
+      </div>
+
+      <div class="report-grid">
+        <div class="report-card">
+          <h4>Hizmet Türüne Göre Gelir</h4>
+          <canvas id="revByServiceChart" height="200"></canvas>
+        </div>
+        <div class="report-card">
+          <h4>Aylık İş Tamamlanma Oranı</h4>
+          <canvas id="completionChart" height="200"></canvas>
+        </div>
+        <div class="report-card">
+          <h4>Acil Çağrı Dağılımı</h4>
+          <canvas id="emergencyChart" height="200"></canvas>
+        </div>
+        <div class="report-card">
+          <h4>Teknisyen Performansı</h4>
+          <canvas id="techPerfChart" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/export.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+// Revenue by service
+new Chart(document.getElementById('revByServiceChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['Elektrik','Tesisat','HVAC'],
+    datasets: [{
+      label: 'Gelir (€)', data: [22710,8740,18720],
+      backgroundColor: ['#eab308','#3b82f6','#10b981'], borderRadius: 6
+    }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{grid:{color:'rgba(148,163,184,0.1)'}}}}
+});
+
+// Completion rate
+new Chart(document.getElementById('completionChart').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: ['Oca','Şub','Mar','Nis','May'],
+    datasets: [{
+      label: 'Tamamlanma %', data: [88,91,89,93,94],
+      borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill:true, tension:0.4
+    }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+});
+
+// Emergency calls
+new Chart(document.getElementById('emergencyChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Elektrik Arıza','Su Kaçağı','Kombi','Diğer'],
+    datasets: [{ data: [5,3,2,2], backgroundColor: ['#eab308','#3b82f6','#ef4444','#6b7280'], borderWidth:0 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, cutout:'65%' }
+});
+
+// Tech performance
+new Chart(document.getElementById('techPerfChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['Ahmet K.','Fatih D.','Pieter J.','Luc V.d.B.','Mustafa Ö.','Serkan A.'],
+    datasets: [{
+      label: 'İş Sayısı', data: [65,78,52,61,43,72],
+      backgroundColor: '#eab308', borderRadius: 6
+    }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+});
+
+setTimeout(animateCounters, 300);
+</script>
+</body>
+</html>

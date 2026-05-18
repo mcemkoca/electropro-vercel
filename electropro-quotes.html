@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroPro — Teklifler</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+.dashboard { display:flex; min-height:100vh; }
+.quote-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:var(--space-5); margin-bottom:var(--space-4); transition:all var(--duration-normal); }
+.quote-card:hover { border-color:var(--yellow-500); }
+.quote-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:var(--space-4); flex-wrap:wrap; gap:var(--space-3); }
+.quote-total { font-size:var(--text-2xl); font-weight:800; color:var(--yellow-500); }
+.quote-breakdown { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-3); margin:var(--space-4) 0; padding:var(--space-4); background:var(--bg-secondary); border-radius:var(--radius-md); }
+.quote-breakdown .label { font-size:var(--text-xs); color:var(--text-muted); }
+.quote-breakdown .value { font-weight:600; }
+.toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">⚡</div>
+      <div class="sidebar-brand-text">ElectroPro</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="sidebar-nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+      <a href="electropro-jobs.html" class="sidebar-nav-item"><span class="nav-icon">🔧</span><span>İş Emirleri</span></a>
+      <a href="electropro-customers.html" class="sidebar-nav-item"><span class="nav-icon">👥</span><span>Müşteriler</span></a>
+      <a href="electropro-services.html" class="sidebar-nav-item"><span class="nav-icon">⚡</span><span>Hizmetler</span></a>
+      <a href="electropro-staff.html" class="sidebar-nav-item"><span class="nav-icon">👷</span><span>Personel</span></a>
+      <a href="electropro-inventory.html" class="sidebar-nav-item"><span class="nav-icon">📦</span><span>Stok</span></a>
+      <a href="electropro-equipment.html" class="sidebar-nav-item"><span class="nav-icon">🚐</span><span>Ekipman</span></a>
+      <a href="electropro-quotes.html" class="sidebar-nav-item active"><span class="nav-icon">📋</span><span>Teklifler</span></a>
+      <a href="electropro-calendar.html" class="sidebar-nav-item"><span class="nav-icon">📅</span><span>Takvim</span></a>
+      <a href="electropro-maintenance.html" class="sidebar-nav-item"><span class="nav-icon">🔔</span><span>Bakım</span></a>
+      <a href="electropro-reports.html" class="sidebar-nav-item"><span class="nav-icon">📈</span><span>Raporlar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="Auth.logout()"><span>🚪</span> <span>Çıkış</span></button>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div><h1>Teklifler</h1><p style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;">Malzeme + işçilik hesaplamalı iş tahminleri ve onay akışı</p></div>
+      <div style="display:flex;gap:8px;">
+        <div class="search-box"><span class="icon">🔍</span><input type="text" class="form-input" id="quoteSearch" placeholder="Ara..." oninput="filterQuotes()"></div>
+        <button class="btn btn-secondary btn-sm" onclick="ThemeManager.toggle()">🌓</button>
+        <button class="btn btn-primary" onclick="ModalManager.open('quoteModal')">➕ Yeni</button>
+        <button class="btn btn-secondary" onclick="ElectroProExport.exportCSV('#quotesTable', 'teklifler')">📥 CSV</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div class="stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--space-4);margin-bottom:var(--space-6);">
+        <div class="stat-card"><div class="stat-label">Bekleyen</div><div class="stat-value" style="color:var(--warning-500);" data-target="3">0</div></div>
+        <div class="stat-card"><div class="stat-label">Onaylanan</div><div class="stat-value" style="color:var(--success-500);" data-target="4">0</div></div>
+        <div class="stat-card"><div class="stat-label">Toplam Değer</div><div class="stat-value" data-prefix="€" data-target="5280">0</div></div>
+      </div>
+      <div id="quotesList"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="quoteModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Yeni Teklif</h3><button class="btn btn-ghost btn-icon-sm" onclick="ModalManager.close('quoteModal')">✕</button></div>
+    <div class="modal-body">
+      <form onsubmit="createQuote(event)">
+        <div class="form-group"><label class="form-label">Müşteri</label><select class="form-select" id="qCustomer"></select></div>
+        <div class="form-group"><label class="form-label">Hizmet</label><select class="form-select" id="qService"></select></div>
+        <div class="form-group"><label class="form-label">Malzeme Maliyeti (€)</label><input type="number" class="form-input" id="qMaterial" required></div>
+        <div class="form-group"><label class="form-label">İşçilik (€)</label><input type="number" class="form-input" id="qLabor" required></div>
+        <div class="form-group"><label class="form-label">Geçerlilik</label><input type="date" class="form-input" id="qValid" required></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Oluştur</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/export.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+const qCSel = document.getElementById('qCustomer');
+DemoData.customers.forEach(c => qCSel.innerHTML += `<option>${c.name}</option>`);
+const qSSel = document.getElementById('qService');
+DemoData.services.forEach(s => qSSel.innerHTML += `<option>${s.name}</option>`);
+const d = new Date(); d.setMonth(d.getMonth()+1);
+document.getElementById('qValid').value = d.toISOString().slice(0,10);
+
+function renderQuotes(data) {
+  const list = document.getElementById('quotesList');
+  list.innerHTML = '';
+  data.forEach(q => {
+    const sClass = q.status === 'Onaylandı' ? 'badge-done' : q.status === 'Bekliyor' ? 'badge-standard' : 'badge-emergency';
+    list.innerHTML += `
+      <div class="quote-card">
+        <div class="quote-header">
+          <div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:4px;">${q.id} — ${q.date}</div>
+            <h4 style="margin:0;">${q.customer}</h4>
+            <div style="font-size:var(--text-sm);color:var(--text-muted);margin-top:4px;">${q.service}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="quote-total">€${q.total}</div>
+            <span class="badge ${sClass}">${q.status}</span>
+          </div>
+        </div>
+        <div class="quote-breakdown">
+          <div><div class="label">Malzeme</div><div class="value">€${q.materialCost}</div></div>
+          <div><div class="label">İşçilik</div><div class="value">€${q.laborCost}</div></div>
+          <div><div class="label">Geçerlilik</div><div class="value">${q.validUntil}</div></div>
+          <div><div class="label">KDV Dahil</div><div class="value">€${(q.total*1.21).toFixed(2)}</div></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="showToast('Teklif onaylandı: ${q.id}', 'success')">✓ Onayla</button>
+          <button class="btn btn-secondary btn-sm" onclick="showToast('Teklif reddedildi: ${q.id}', 'error')">✕ Reddet</button>
+          <button class="btn btn-ghost btn-sm" onclick="showToast('PDF indiriliyor...', 'info')">📄 PDF</button>
+        </div>
+      </div>`;
+  });
+}
+
+renderQuotes(DemoData.quotes);
+
+function filterQuotes() {
+  const q = document.getElementById('quoteSearch').value.toLowerCase();
+  const filtered = DemoData.quotes.filter(i => i.customer.toLowerCase().includes(q) || i.id.toLowerCase().includes(q));
+  renderQuotes(filtered);
+}
+
+function createQuote(e) {
+  e.preventDefault();
+  const mat = parseInt(document.getElementById('qMaterial').value);
+  const lab = parseInt(document.getElementById('qLabor').value);
+  const newQ = {
+    id: 'QT-2024-0' + (37 + Math.floor(Math.random()*50)),
+    customer: document.getElementById('qCustomer').value,
+    service: document.getElementById('qService').value,
+    materialCost: mat, laborCost: lab, total: mat+lab,
+    status: 'Bekliyor', date: new Date().toLocaleDateString('tr-TR'),
+    validUntil: document.getElementById('qValid').value.split('-').reverse().join(' ')
+  };
+  DemoData.quotes.unshift(newQ);
+  renderQuotes(DemoData.quotes);
+  ModalManager.close('quoteModal');
+  showToast('Teklif oluşturuldu: ' + newQ.id, 'success');
+}
+
+setTimeout(animateCounters, 300);
+</script>
+</body>
+</html>

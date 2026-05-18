@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroPro — Giriş / Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+.login-page {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0b0f19 0%, #111827 50%, #1f2937 100%);
+  position: relative; overflow: hidden;
+}
+.login-page::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 50% 40% at 50% 30%, rgba(234,179,8,0.1) 0%, transparent 70%);
+}
+.login-card {
+  position: relative; z-index: 2;
+  background: rgba(17,24,39,0.8); backdrop-filter: blur(20px);
+  border: 1px solid rgba(148,163,184,0.1);
+  border-radius: var(--radius-xl);
+  padding: var(--space-10);
+  width: 100%; max-width: 420px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.login-brand {
+  text-align: center; margin-bottom: var(--space-8);
+}
+.login-brand-icon {
+  width: 64px; height: 64px; border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, var(--yellow-500), var(--yellow-600));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; margin: 0 auto var(--space-4);
+  box-shadow: 0 0 30px rgba(234,179,8,0.3);
+}
+.login-brand h1 { font-size: var(--text-2xl); margin-bottom: var(--space-1); }
+.login-brand p { color: var(--text-muted); font-size: var(--text-sm); }
+
+.login-form .form-group { margin-bottom: var(--space-5); }
+.login-form .form-label { font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); margin-bottom: var(--space-2); display: block; }
+.login-form .form-input {
+  width: 100%; padding: 12px 16px;
+  background: rgba(31,41,55,0.6); color: var(--text-primary);
+  border: 1px solid rgba(148,163,184,0.15); border-radius: var(--radius-md);
+  font-size: var(--text-base); transition: all var(--duration-fast);
+}
+.login-form .form-input:focus {
+  outline: none; border-color: var(--yellow-500);
+  box-shadow: 0 0 0 3px rgba(234,179,8,0.15);
+  background: rgba(31,41,55,0.8);
+}
+.login-form .btn { width: 100%; justify-content: center; padding: 14px; font-size: var(--text-base); }
+
+.login-links {
+  display: flex; justify-content: space-between; margin-top: var(--space-5);
+  font-size: var(--text-sm); color: var(--text-muted);
+}
+.login-links a { color: var(--yellow-500); font-weight: 500; }
+.login-links a:hover { text-decoration: underline; }
+
+.lang-toggle-login {
+  position: absolute; top: 20px; right: 20px; z-index: 10;
+  display: flex; gap: 4px; background: rgba(17,24,39,0.8); border: 1px solid rgba(148,163,184,0.15);
+  border-radius: var(--radius-md); padding: 4px;
+}
+.lang-toggle-login button {
+  padding: 4px 10px; border-radius: var(--radius-sm); border: none;
+  background: transparent; color: var(--text-muted); font-size: var(--text-xs); font-weight: 600; cursor: pointer;
+}
+.lang-toggle-login button.active { background: var(--yellow-500); color: #111827; }
+
+@media (max-width: 480px) {
+  .login-card { margin: var(--space-4); padding: var(--space-6); }
+}
+</style>
+</head>
+<body>
+
+<div class="login-page">
+  <div class="lang-toggle-login">
+    <button class="active" onclick="switchLang('tr')">TR</button>
+    <button onclick="switchLang('en')">EN</button>
+  </div>
+  
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-brand-icon">⚡</div>
+      <h1>ElectroPro</h1>
+      <p data-i18n="login_subtitle">Profesyonel Elektrik & Tesisat Yönetimi</p>
+    </div>
+    
+    <form class="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label class="form-label" data-i18n="label_email">E-posta</label>
+        <input type="email" class="form-input" id="loginEmail" placeholder="ornek@email.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="label_password">Şifre</label>
+        <input type="password" class="form-input" id="loginPassword" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" data-i18n="btn_login_submit">Giriş Yap</button>
+    </form>
+    
+    <div class="login-links">
+      <a href="#" onclick="showToast('Yakında... / Coming soon...', 'info'); return false;" data-i18n="link_forgot">Şifremi unuttum</a>
+      <a href="index.html" data-i18n="link_back">← Ana Sayfa</a>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+const EP_I18N = {
+  tr: {
+    login_subtitle: 'Profesyonel Elektrik & Tesisat Yönetimi',
+    label_email: 'E-posta',
+    label_password: 'Şifre',
+    btn_login_submit: 'Giriş Yap',
+    link_forgot: 'Şifremi unuttum',
+    link_back: '← Ana Sayfa'
+  },
+  en: {
+    login_subtitle: 'Professional Electrical & Plumbing Management',
+    label_email: 'Email',
+    label_password: 'Password',
+    btn_login_submit: 'Sign In',
+    link_forgot: 'Forgot password',
+    link_back: '← Back to Home'
+  }
+};
+
+function switchLang(lang) {
+  I18n.load(lang);
+  document.querySelectorAll('.lang-toggle-login button').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase() === lang));
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value;
+  const pwd = document.getElementById('loginPassword').value;
+  if (!email || !pwd) { showToast('E-posta ve şifre gereklidir / Email and password required', 'error'); return; }
+  
+  // Demo auth
+  const token = 'ep_demo_' + Date.now();
+  Auth.login(token, { email, name: 'Mehmet Yılmaz', role: 'Admin' });
+  showToast('Giriş başarılı / Login successful', 'success');
+  
+  const params = new URLSearchParams(location.search);
+  const redirect = params.get('redirect') || 'dashboard.html';
+  setTimeout(() => window.location.href = redirect, 600);
+}
+</script>
+</body>
+</html>

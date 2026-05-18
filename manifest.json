@@ -1,0 +1,18 @@
+{
+  "name": "ElectroPro — Elektrik & Tesisat Yönetimi",
+  "short_name": "ElectroPro",
+  "start_url": "/electropro-vercel/index.html",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#eab308",
+  "orientation": "portrait-primary",
+  "scope": "/electropro-vercel/",
+  "lang": "tr",
+  "icons": [
+    { "src": "assets/icon-72.png", "sizes": "72x72", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-128.png", "sizes": "128x128", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

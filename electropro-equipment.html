@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroPro — Ekipman & Araçlar</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+.dashboard { display:flex; min-height:100vh; }
+.eq-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:var(--space-4); }
+.eq-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:var(--space-5); transition:all var(--duration-normal); }
+.eq-card:hover { border-color:var(--yellow-500); transform:translateY(-3px); }
+.eq-icon { width:56px; height:56px; border-radius:var(--radius-lg); background:var(--bg-tertiary); display:flex; align-items:center; justify-content:center; font-size:28px; margin-bottom:var(--space-3); }
+.eq-status { display:inline-flex; align-items:center; gap:6px; font-size:var(--text-xs); font-weight:600; padding:3px 10px; border-radius:var(--radius-full); }
+.eq-status.aktif { background:rgba(16,185,129,0.12); color:var(--success-500); }
+.eq-status.bakimda { background:rgba(245,158,11,0.12); color:var(--warning-500); }
+.toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">⚡</div>
+      <div class="sidebar-brand-text">ElectroPro</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="sidebar-nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+      <a href="electropro-jobs.html" class="sidebar-nav-item"><span class="nav-icon">🔧</span><span>İş Emirleri</span></a>
+      <a href="electropro-customers.html" class="sidebar-nav-item"><span class="nav-icon">👥</span><span>Müşteriler</span></a>
+      <a href="electropro-services.html" class="sidebar-nav-item"><span class="nav-icon">⚡</span><span>Hizmetler</span></a>
+      <a href="electropro-staff.html" class="sidebar-nav-item"><span class="nav-icon">👷</span><span>Personel</span></a>
+      <a href="electropro-inventory.html" class="sidebar-nav-item"><span class="nav-icon">📦</span><span>Stok</span></a>
+      <a href="electropro-equipment.html" class="sidebar-nav-item active"><span class="nav-icon">🚐</span><span>Ekipman</span></a>
+      <a href="electropro-quotes.html" class="sidebar-nav-item"><span class="nav-icon">📋</span><span>Teklifler</span></a>
+      <a href="electropro-calendar.html" class="sidebar-nav-item"><span class="nav-icon">📅</span><span>Takvim</span></a>
+      <a href="electropro-maintenance.html" class="sidebar-nav-item"><span class="nav-icon">🔔</span><span>Bakım</span></a>
+      <a href="electropro-reports.html" class="sidebar-nav-item"><span class="nav-icon">📈</span><span>Raporlar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="Auth.logout()"><span>🚪</span> <span>Çıkış</span></button>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div><h1>Ekipman & Araçlar</h1><p style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;">Servis minibüsleri, ölçüm aletleri, el aletleri ve ağır ekipman</p></div>
+      <div style="display:flex;gap:8px;">
+        <div class="search-box"><span class="icon">🔍</span><input type="text" class="form-input" id="eqSearch" placeholder="Ara..." oninput="filterEq()"></div>
+        <button class="btn btn-secondary btn-sm" onclick="ThemeManager.toggle()">🌓</button>
+        <button class="btn btn-primary" onclick="ModalManager.open('eqModal')">➕ Yeni</button>
+        <button class="btn btn-secondary" onclick="ElectroProExport.exportCSV('#eqTable', 'ekipman')">📥 CSV</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-4);margin-bottom:var(--space-6);">
+        <div class="stat-card"><div class="stat-label">Toplam Ekipman</div><div class="stat-value" data-target="12">0</div></div>
+        <div class="stat-card"><div class="stat-label">Aktif</div><div class="stat-value" style="color:var(--success-500);" data-target="10">0</div></div>
+        <div class="stat-card"><div class="stat-label">Bakımda</div><div class="stat-value" style="color:var(--warning-500);" data-target="2">0</div></div>
+      </div>
+      <div class="eq-grid" id="eqGrid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="eqModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Yeni Ekipman</h3><button class="btn btn-ghost btn-icon-sm" onclick="ModalManager.close('eqModal')">✕</button></div>
+    <div class="modal-body">
+      <form onsubmit="createEq(event)">
+        <div class="form-group"><label class="form-label">Ad</label><input type="text" class="form-input" id="eqName" required></div>
+        <div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="eqType"><option>Araç</option><option>Ölçüm Aleti</option><option>El Aleti</option><option>Ekipman</option><option>Ağır Ekipman</option><option>Makine</option><option>HVAC</option></select></div>
+        <div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="eqStatus"><option>Aktif</option><option>Bakımda</option></select></div>
+        <div class="form-group"><label class="form-label">Atanan</label><select class="form-select" id="eqAssigned"><option>Yok</option></select></div>
+        <div class="form-group"><label class="form-label">Son Bakım</label><input type="date" class="form-input" id="eqLastService" required></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Oluştur</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/export.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+// Populate assigned dropdown
+const aSel = document.getElementById('eqAssigned');
+DemoData.staff.filter(s => s.active).forEach(s => aSel.innerHTML += `<option>${s.name}</option>`);
+document.getElementById('eqLastService').value = new Date().toISOString().slice(0,10);
+
+const eqIcons = { 'Araç': '🚐', 'Ölçüm Aleti': '📟', 'El Aleti': '🔧', 'Ekipman': '🪜', 'Ağır Ekipman': '⚙️', 'Makine': '🔄', 'HVAC': '🌡️' };
+
+function renderEq(data) {
+  const grid = document.getElementById('eqGrid');
+  grid.innerHTML = '';
+  data.forEach(e => {
+    const sClass = e.status === 'Aktif' ? 'aktif' : 'bakimda';
+    grid.innerHTML += `
+      <div class="eq-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div class="eq-icon">${eqIcons[e.type] || '🔧'}</div>
+          <span class="eq-status ${sClass}">● ${e.status}</span>
+        </div>
+        <h4 style="margin:8px 0;">${e.name}</h4>
+        <div style="font-size:var(--text-sm);color:var(--text-muted);">
+          <div style="margin-bottom:4px;">📂 ${e.type}</div>
+          <div style="margin-bottom:4px;">👤 ${e.assigned}</div>
+          <div style="margin-bottom:4px;">📍 ${e.location}</div>
+          <div>🔧 Son bakım: ${e.lastService}</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:12px;width:100%;" onclick="showToast('${e.name} detayları', 'info')">Detaylar</button>
+      </div>`;
+  });
+}
+
+renderEq(DemoData.equipment);
+
+function filterEq() {
+  const q = document.getElementById('eqSearch').value.toLowerCase();
+  const filtered = DemoData.equipment.filter(e => e.name.toLowerCase().includes(q) || e.type.toLowerCase().includes(q));
+  renderEq(filtered);
+}
+
+function createEq(e) {
+  e.preventDefault();
+  const newEq = {
+    id: DemoData.equipment.length + 1,
+    name: document.getElementById('eqName').value,
+    type: document.getElementById('eqType').value,
+    status: document.getElementById('eqStatus').value,
+    lastService: document.getElementById('eqLastService').value,
+    assigned: document.getElementById('eqAssigned').value,
+    location: 'Atölye'
+  };
+  DemoData.equipment.unshift(newEq);
+  renderEq(DemoData.equipment);
+  ModalManager.close('eqModal');
+  showToast('Ekipman eklendi: ' + newEq.name, 'success');
+}
+
+setTimeout(animateCounters, 300);
+</script>
+</body>
+</html>

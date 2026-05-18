@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="page_title">ElectroPro — Müşteri Portalı</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+.portal-page { min-height:100vh; background:var(--bg-primary); }
+.portal-header {
+  background:linear-gradient(135deg, #0b0f19 0%, #111827 100%);
+  border-bottom:1px solid var(--border-color); padding:var(--space-5) var(--space-6);
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-4);
+}
+.portal-header .brand { display:flex; align-items:center; gap:var(--space-3); }
+.portal-header .brand-icon { width:44px; height:44px; border-radius:var(--radius-lg); background:linear-gradient(135deg,var(--yellow-500),var(--yellow-600)); display:flex; align-items:center; justify-content:center; font-size:22px; }
+.portal-header .brand-text { font-weight:700; font-size:var(--text-xl); }
+.portal-nav { display:flex; gap:var(--space-1); background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:4px; }
+.portal-nav button { padding:8px 16px; border-radius:var(--radius-md); border:none; background:transparent; color:var(--text-muted); font-size:var(--text-sm); font-weight:600; cursor:pointer; transition:all var(--duration-fast); }
+.portal-nav button.active { background:var(--yellow-500); color:#111827; }
+.portal-nav button:hover:not(.active) { color:var(--text-primary); background:var(--bg-tertiary); }
+.portal-body { max-width:900px; margin:0 auto; padding:var(--space-6); }
+.portal-section { display:none; }
+.portal-section.active { display:block; }
+.service-card {
+  background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg);
+  padding:var(--space-5); margin-bottom:var(--space-4); transition:all var(--duration-normal);
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-4);
+}
+.service-card:hover { border-color:var(--yellow-500); transform:translateY(-2px); }
+.service-info h4 { margin-bottom:4px; }
+.service-info p { color:var(--text-muted); font-size:var(--text-sm); }
+.price-tag { font-size:var(--text-xl); font-weight:700; color:var(--yellow-500); }
+.request-form { background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:var(--space-6); }
+.invoice-row {
+  display:flex; justify-content:space-between; align-items:center; padding:var(--space-4) 0;
+  border-bottom:1px solid var(--border-color);
+}
+.invoice-row:last-child { border-bottom:none; }
+.toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+</style>
+</head>
+<body class="portal-page">
+
+<div class="portal-header">
+  <div class="brand">
+    <div class="brand-icon">⚡</div>
+    <div class="brand-text">ElectroPro <span style="color:var(--text-muted);font-size:var(--text-sm);font-weight:500;">— Müşteri Portalı</span></div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <div class="portal-nav">
+      <button class="active" onclick="showTab('services')" data-i18n="tab_services">Hizmetler</button>
+      <button onclick="showTab('request')" data-i18n="tab_request">Talep</button>
+      <button onclick="showTab('history')" data-i18n="tab_history">Geçmiş</button>
+      <button onclick="showTab('invoices')" data-i18n="tab_invoices">Faturalar</button>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="ThemeManager.toggle()">🌓</button>
+    <button class="btn btn-ghost btn-sm" onclick="I18n.toggle()">🌐</button>
+  </div>
+</div>
+
+<div class="portal-body">
+  <!-- Services Tab -->
+  <div id="tab-services" class="portal-section active">
+    <h2 style="margin-bottom:var(--space-5);" data-i18n="services_title">Hizmetlerimiz</h2>
+    <div id="servicesList"></div>
+  </div>
+
+  <!-- Request Tab -->
+  <div id="tab-request" class="portal-section">
+    <h2 style="margin-bottom:var(--space-5);" data-i18n="request_title">Servis Talebi Oluştur</h2>
+    <div class="request-form">
+      <form onsubmit="handleRequest(event)">
+        <div class="form-group">
+          <label class="form-label">Ad Soyad</label>
+          <input type="text" class="form-input" value="Jan Wouters" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">E-posta</label>
+          <input type="email" class="form-input" value="jan.wouters@email.be" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Telefon</label>
+          <input type="tel" class="form-input" value="+32 470 12 34 56" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Adres</label>
+          <input type="text" class="form-input" value="Avenue Louise 145, 1050 Brüksel" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hizmet Türü</label>
+          <select class="form-select" id="requestService">
+            <option>Komple Ev Tesisatı</option>
+            <option>Priz & Anahtar Montajı</option>
+            <option>Su Kaçağı Tespiti</option>
+            <option>Kombi Bakımı</option>
+            <option>Klima Montajı</option>
+            <option>Elektrik Kontrolü</option>
+            <option>Boru Tamiri</option>
+            <option>Acil Elektrik Arızası</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Aciliyet</label>
+          <select class="form-select" id="requestUrgency">
+            <option value="standart">Standart (48 saat)</option>
+            <option value="acil">Acil (aynı gün)</option>
+            <option value="planli">Planlı (randevu)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Açıklama</label>
+          <textarea class="form-textarea" placeholder="Probleminizi kısaca açıklayın..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">📨 Talep Gönder</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- History Tab -->
+  <div id="tab-history" class="portal-section">
+    <h2 style="margin-bottom:var(--space-5);">İş Geçmişiniz</h2>
+    <div class="table-container">
+      <table>
+        <thead><tr><th>İş No</th><th>Hizmet</th><th>Tarih</th><th>Teknisyen</th><th>Durum</th><th>Tutar</th></tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Invoices Tab -->
+  <div id="tab-invoices" class="portal-section">
+    <h2 style="margin-bottom:var(--space-5);">Faturalarınız</h2>
+    <div id="invoiceList"></div>
+  </div>
+</div>
+
+<footer style="text-align:center;padding:var(--space-8) var(--space-6);border-top:1px solid var(--border-color);color:var(--text-muted);font-size:var(--text-sm);">
+  © 2024 ElectroPro Elektrik BV — Brüksel, Belçika
+</footer>
+
+<script src="js/app.js"></script>
+<script>
+const EP_I18N = {
+  tr: { page_title: 'ElectroPro — Müşteri Portalı', tab_services: 'Hizmetler', tab_request: 'Talep', tab_history: 'Geçmiş', tab_invoices: 'Faturalar', services_title: 'Hizmetlerimiz' },
+  en: { page_title: 'ElectroPro — Customer Portal', tab_services: 'Services', tab_request: 'Request', tab_history: 'History', tab_invoices: 'Invoices', services_title: 'Our Services' }
+};
+
+// Populate services
+const servicesList = document.getElementById('servicesList');
+DemoData.services.slice(0, 8).forEach(s => {
+  servicesList.innerHTML += `
+    <div class="service-card">
+      <div class="service-info">
+        <h4>${s.name}</h4>
+        <p>${s.category} — Yaklaşık ${Math.round(s.duration/60)} saat</p>
+      </div>
+      <div class="price-tag">€${s.price}</div>
+    </div>`;
+});
+
+// Populate history
+const historyBody = document.getElementById('historyBody');
+const myJobs = DemoData.jobs.filter(j => j.customer === 'Jan Wouters');
+if (myJobs.length === 0) {
+  DemoData.jobs.slice(0, 4).forEach(job => {
+    const statusClass = job.status === 'Tamamlandı' ? 'badge-done' : 'badge-pending';
+    historyBody.innerHTML += `<tr><td>${job.id}</td><td>${job.service}</td><td>${job.date}</td><td>${job.staff}</td><td><span class="badge ${statusClass}">${job.status}</span></td><td><strong>€${job.amount}</strong></td></tr>`;
+  });
+}
+
+// Populate invoices
+const invoiceList = document.getElementById('invoiceList');
+const myQuotes = DemoData.quotes.filter(q => q.customer === 'Jan Wouters');
+if (myQuotes.length > 0) {
+  myQuotes.forEach(q => {
+    const statusColor = q.status === 'Onaylandı' ? 'var(--success-500)' : q.status === 'Bekliyor' ? 'var(--warning-500)' : 'var(--error-500)';
+    invoiceList.innerHTML += `
+      <div class="invoice-row">
+        <div>
+          <div style="font-weight:600;">${q.service}</div>
+          <div style="font-size:var(--text-xs);color:var(--text-muted);">${q.date} — ${q.id}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:700;font-size:var(--text-lg);">€${q.total}</div>
+          <div style="font-size:var(--text-xs);color:${statusColor};font-weight:600;">${q.status}</div>
+        </div>
+      </div>`;
+  });
+} else {
+  DemoData.quotes.slice(0, 3).forEach(q => {
+    invoiceList.innerHTML += `
+      <div class="invoice-row">
+        <div>
+          <div style="font-weight:600;">${q.service}</div>
+          <div style="font-size:var(--text-xs);color:var(--text-muted);">${q.date} — ${q.id}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:700;font-size:var(--text-lg);">€${q.total}</div>
+          <div style="font-size:var(--text-xs);color:var(--text-muted);">${q.status}</div>
+        </div>
+      </div>`;
+  });
+}
+
+function showTab(tab) {
+  document.querySelectorAll('.portal-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.portal-nav button').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function handleRequest(e) {
+  e.preventDefault();
+  showToast('Servis talebiniz alındı! En kısa sürede size dönüş yapacağız.', 'success');
+  setTimeout(() => showTab('history'), 1500);
+}
+</script>
+</body>
+</html>

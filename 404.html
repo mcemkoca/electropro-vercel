@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>404 — ElectroPro</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+.error-page {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0b0f19 0%, #111827 50%, #1f2937 100%);
+  text-align: center; padding: var(--space-6);
+}
+.error-icon {
+  width: 100px; height: 100px; border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, var(--yellow-500), var(--yellow-600));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px; margin-bottom: var(--space-6);
+  box-shadow: 0 0 40px rgba(234,179,8,0.3);
+}
+.error-code { font-size: var(--text-5xl); font-weight: 800; color: var(--yellow-500); margin-bottom: var(--space-2); }
+.error-page h1 { font-size: var(--text-3xl); margin-bottom: var(--space-4); }
+.error-page p { color: var(--text-muted); font-size: var(--text-lg); margin-bottom: var(--space-8); max-width: 400px; }
+.lang-toggle { display: flex; gap: 4px; margin-bottom: var(--space-6); }
+.lang-toggle button { padding: 6px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; }
+.lang-toggle button.active { background: var(--yellow-500); color: #111827; border-color: var(--yellow-500); }
+</style>
+</head>
+<body>
+<div class="error-page">
+  <div class="lang-toggle">
+    <button class="active" onclick="setLang('tr')">TR</button>
+    <button onclick="setLang('en')">EN</button>
+    <button onclick="setLang('nl')">NL</button>
+  </div>
+  <div class="error-icon">⚡</div>
+  <div class="error-code">404</div>
+  <h1 id="err-title">Sayfa Bulunamadı</h1>
+  <p id="err-desc">Aradığınız sayfa taşınmış, silinmiş veya hiç var olmamış olabilir.</p>
+  <a href="index.html" class="btn btn-primary btn-lg">← Ana Sayfa</a>
+</div>
+
+<script>
+const messages = {
+  tr: { title: 'Sayfa Bulunamadı', desc: 'Aradığınız sayfa taşınmış, silinmiş veya hiç var olmamış olabilir.', home: '← Ana Sayfa' },
+  en: { title: 'Page Not Found', desc: 'The page you are looking for may have been moved, deleted, or never existed.', home: '← Home' },
+  nl: { title: 'Pagina Niet Gevonden', desc: 'De pagina die u zoekt is misschien verplaatst, verwijderd of heeft nooit bestaan.', home: '← Home' }
+};
+function setLang(lang) {
+  const m = messages[lang];
+  document.getElementById('err-title').textContent = m.title;
+  document.getElementById('err-desc').textContent = m.desc;
+  document.querySelector('.error-page a').textContent = m.home;
+  document.querySelectorAll('.lang-toggle button').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase() === lang));
+}
+</script>
+</body>
+</html>

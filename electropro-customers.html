@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroPro — Müşteriler</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+.dashboard { display:flex; min-height:100vh; }
+.customer-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:var(--space-4); }
+.customer-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:var(--space-5); transition:all var(--duration-normal); }
+.customer-card:hover { border-color:var(--yellow-500); transform:translateY(-3px); }
+.customer-header { display:flex; align-items:center; gap:var(--space-3); margin-bottom:var(--space-4); }
+.customer-meta { font-size:var(--text-sm); color:var(--text-muted); }
+.customer-meta div { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+.customer-stats { display:flex; gap:var(--space-4); margin-top:var(--space-4); padding-top:var(--space-4); border-top:1px solid var(--border-color); }
+.customer-stat { text-align:center; }
+.customer-stat .value { font-weight:700; font-size:var(--text-lg); color:var(--yellow-500); }
+.customer-stat .label { font-size:var(--text-xs); color:var(--text-muted); }
+.toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">⚡</div>
+      <div class="sidebar-brand-text">ElectroPro</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="sidebar-nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+      <a href="electropro-jobs.html" class="sidebar-nav-item"><span class="nav-icon">🔧</span><span>İş Emirleri</span></a>
+      <a href="electropro-customers.html" class="sidebar-nav-item active"><span class="nav-icon">👥</span><span>Müşteriler</span></a>
+      <a href="electropro-services.html" class="sidebar-nav-item"><span class="nav-icon">⚡</span><span>Hizmetler</span></a>
+      <a href="electropro-staff.html" class="sidebar-nav-item"><span class="nav-icon">👷</span><span>Personel</span></a>
+      <a href="electropro-inventory.html" class="sidebar-nav-item"><span class="nav-icon">📦</span><span>Stok</span></a>
+      <a href="electropro-equipment.html" class="sidebar-nav-item"><span class="nav-icon">🚐</span><span>Ekipman</span></a>
+      <a href="electropro-quotes.html" class="sidebar-nav-item"><span class="nav-icon">📋</span><span>Teklifler</span></a>
+      <a href="electropro-calendar.html" class="sidebar-nav-item"><span class="nav-icon">📅</span><span>Takvim</span></a>
+      <a href="electropro-maintenance.html" class="sidebar-nav-item"><span class="nav-icon">🔔</span><span>Bakım</span></a>
+      <a href="electropro-reports.html" class="sidebar-nav-item"><span class="nav-icon">📈</span><span>Raporlar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="Auth.logout()"><span>🚪</span> <span>Çıkış</span></button>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div><h1>Müşteriler</h1><p style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;">Konut ve ticari müşteri veritabanı</p></div>
+      <div style="display:flex;gap:8px;">
+        <div class="search-box"><span class="icon">🔍</span><input type="text" class="form-input" id="custSearch" placeholder="Ara..." oninput="filterCustomers()"></div>
+        <button class="btn btn-secondary btn-sm" onclick="ThemeManager.toggle()">🌓</button>
+        <button class="btn btn-primary" onclick="ModalManager.open('customerModal')">➕ Yeni</button>
+        <button class="btn btn-secondary" onclick="ElectroProExport.exportCSV('#customersTable', 'musteriler')">📥 CSV</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div class="customer-grid" id="customerGrid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- New Customer Modal -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Yeni Müşteri</h3><button class="btn btn-ghost btn-icon-sm" onclick="ModalManager.close('customerModal')">✕</button></div>
+    <div class="modal-body">
+      <form onsubmit="createCustomer(event)">
+        <div class="form-group"><label class="form-label">Ad Soyad</label><input type="text" class="form-input" id="custName" required></div>
+        <div class="form-group"><label class="form-label">E-posta</label><input type="email" class="form-input" id="custEmail" required></div>
+        <div class="form-group"><label class="form-label">Telefon</label><input type="tel" class="form-input" id="custPhone" required></div>
+        <div class="form-group"><label class="form-label">Adres</label><input type="text" class="form-input" id="custAddress" required></div>
+        <div class="form-group"><label class="form-label">Müşteri Tipi</label><select class="form-select" id="custType"><option>Konut</option><option>Ticari</option></select></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Oluştur</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/export.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+function renderCustomers(data) {
+  const grid = document.getElementById('customerGrid');
+  grid.innerHTML = '';
+  data.forEach(c => {
+    const initials = c.name.split(' ').map(w => w[0]).join('').slice(0,2);
+    grid.innerHTML += `
+      <div class="customer-card">
+        <div class="customer-header">
+          <div class="avatar">${initials}</div>
+          <div>
+            <div style="font-weight:700;">${c.name}</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);">${c.type}</div>
+          </div>
+        </div>
+        <div class="customer-meta">
+          <div>📍 ${c.address}</div>
+          <div>📧 ${c.email}</div>
+          <div>📞 ${c.phone}</div>
+        </div>
+        <div class="customer-stats">
+          <div class="customer-stat"><div class="value">${c.visits}</div><div class="label">Ziyaret</div></div>
+          <div class="customer-stat"><div class="value">€${c.spent}</div><div class="label">Harcanan</div></div>
+        </div>
+      </div>`;
+  });
+}
+
+renderCustomers(DemoData.customers);
+
+function filterCustomers() {
+  const q = document.getElementById('custSearch').value.toLowerCase();
+  const filtered = DemoData.customers.filter(c =>
+    c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.address.toLowerCase().includes(q)
+  );
+  renderCustomers(filtered);
+}
+
+function createCustomer(e) {
+  e.preventDefault();
+  const newCust = {
+    id: DemoData.customers.length + 1,
+    name: document.getElementById('custName').value,
+    email: document.getElementById('custEmail').value,
+    phone: document.getElementById('custPhone').value,
+    address: document.getElementById('custAddress').value,
+    type: document.getElementById('custType').value,
+    visits: 0, spent: 0
+  };
+  DemoData.customers.unshift(newCust);
+  renderCustomers(DemoData.customers);
+  ModalManager.close('customerModal');
+  showToast('Müşteri eklendi: ' + newCust.name, 'success');
+}
+</script>
+</body>
+</html>

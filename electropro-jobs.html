@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroPro — İş Emirleri</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+.dashboard { display:flex; min-height:100vh; }
+.toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.filters { display:flex; gap:var(--space-3); flex-wrap:wrap; margin-bottom:var(--space-5); }
+.filters .form-select { width:auto; min-width:160px; }
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">⚡</div>
+      <div class="sidebar-brand-text">ElectroPro</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="sidebar-nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+      <a href="electropro-jobs.html" class="sidebar-nav-item active"><span class="nav-icon">🔧</span><span>İş Emirleri</span></a>
+      <a href="electropro-customers.html" class="sidebar-nav-item"><span class="nav-icon">👥</span><span>Müşteriler</span></a>
+      <a href="electropro-services.html" class="sidebar-nav-item"><span class="nav-icon">⚡</span><span>Hizmetler</span></a>
+      <a href="electropro-staff.html" class="sidebar-nav-item"><span class="nav-icon">👷</span><span>Personel</span></a>
+      <a href="electropro-inventory.html" class="sidebar-nav-item"><span class="nav-icon">📦</span><span>Stok</span></a>
+      <a href="electropro-equipment.html" class="sidebar-nav-item"><span class="nav-icon">🚐</span><span>Ekipman</span></a>
+      <a href="electropro-quotes.html" class="sidebar-nav-item"><span class="nav-icon">📋</span><span>Teklifler</span></a>
+      <a href="electropro-calendar.html" class="sidebar-nav-item"><span class="nav-icon">📅</span><span>Takvim</span></a>
+      <a href="electropro-maintenance.html" class="sidebar-nav-item"><span class="nav-icon">🔔</span><span>Bakım</span></a>
+      <a href="electropro-reports.html" class="sidebar-nav-item"><span class="nav-icon">📈</span><span>Raporlar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="Auth.logout()"><span>🚪</span> <span>Çıkış</span></button>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div><h1>İş Emirleri</h1><p style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;">Elektrik, tesisat, HVAC ve bakım işleri</p></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="ThemeManager.toggle()">🌓</button>
+        <button class="btn btn-primary" onclick="ModalManager.open('jobModal')">➕ Yeni İş</button>
+        <button class="btn btn-secondary" onclick="ElectroProExport.exportCSV('#jobsTable', 'is_emirleri')">📥 CSV</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div class="filters">
+        <select class="form-select" id="filterUrgency" onchange="filterJobs()"><option value="">Tüm Aciliyet</option><option>Acil</option><option>Standart</option><option>Planlı</option></select>
+        <select class="form-select" id="filterStatus" onchange="filterJobs()"><option value="">Tüm Durum</option><option>Tamamlandı</option><option>Devam Ediyor</option><option>Planlandı</option><option>İptal</option></select>
+        <select class="form-select" id="filterStaff" onchange="filterJobs()"><option value="">Tüm Teknisyen</option><option>Ahmet K.</option><option>Fatih D.</option><option>Pieter J.</option><option>Luc V.d.B.</option><option>Mustafa Ö.</option><option>Serkan A.</option></select>
+        <div class="search-box"><span class="icon">🔍</span><input type="text" class="form-input" id="jobSearch" placeholder="Ara..." oninput="filterJobs()"></div>
+      </div>
+
+      <div class="table-container">
+        <table id="jobsTable">
+          <thead><tr><th>İş No</th><th>Müşteri</th><th>Hizmet</th><th>Adres</th><th>Tarih</th><th>Saat</th><th>Teknisyen</th><th>Aciliyet</th><th>Durum</th><th>Tutar</th><th>İşlem</th></tr></thead>
+          <tbody id="jobsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- New Job Modal -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Yeni İş Emri</h3><button class="btn btn-ghost btn-icon-sm" onclick="ModalManager.close('jobModal')">✕</button></div>
+    <div class="modal-body">
+      <form id="jobForm" onsubmit="createJob(event)">
+        <div class="form-group"><label class="form-label">Müşteri</label><select class="form-select" id="jobCustomer"></select></div>
+        <div class="form-group"><label class="form-label">Hizmet</label><select class="form-select" id="jobService"></select></div>
+        <div class="form-group"><label class="form-label">Adres</label><input type="text" class="form-input" id="jobAddress" required></div>
+        <div class="form-group"><label class="form-label">Tarih</label><input type="date" class="form-input" id="jobDate" required></div>
+        <div class="form-group"><label class="form-label">Saat</label><input type="time" class="form-input" id="jobTime" required></div>
+        <div class="form-group"><label class="form-label">Teknisyen</label><select class="form-select" id="jobStaff"></select></div>
+        <div class="form-group"><label class="form-label">Aciliyet</label><select class="form-select" id="jobUrgency"><option>Acil</option><option>Standart</option><option>Planlı</option></select></div>
+        <div class="form-group"><label class="form-label">Notlar</label><textarea class="form-textarea" id="jobNotes"></textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Oluştur</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/export.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+// Populate dropdowns
+const cSel = document.getElementById('jobCustomer');
+DemoData.customers.forEach(c => cSel.innerHTML += `<option>${c.name}</option>`);
+const sSel = document.getElementById('jobService');
+DemoData.services.forEach(s => sSel.innerHTML += `<option>${s.name}</option>`);
+const stSel = document.getElementById('jobStaff');
+DemoData.staff.filter(s => s.active).forEach(s => stSel.innerHTML += `<option>${s.name}</option>`);
+
+// Set default date
+document.getElementById('jobDate').value = new Date().toISOString().slice(0,10);
+document.getElementById('jobTime').value = '09:00';
+
+function renderJobs(data) {
+  const tbody = document.getElementById('jobsBody');
+  tbody.innerHTML = '';
+  data.forEach(job => {
+    const uClass = job.urgency === 'Acil' ? 'badge-emergency' : job.urgency === 'Standart' ? 'badge-standard' : 'badge-pending';
+    const sClass = job.status === 'Tamamlandı' ? 'badge-done' : job.status === 'Devam Ediyor' ? 'badge-urgent' : 'badge-pending';
+    tbody.innerHTML += `<tr>
+      <td><strong>${job.id}</strong></td>
+      <td>${job.customer}</td>
+      <td>${job.service}</td>
+      <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${job.address}">${job.address}</td>
+      <td>${job.date}</td>
+      <td>${job.time}</td>
+      <td>${job.staff}</td>
+      <td><span class="badge ${uClass}">${job.urgency}</span></td>
+      <td><span class="badge ${sClass}">${job.status}</span></td>
+      <td><strong>€${job.amount}</strong></td>
+      <td><button class="btn btn-ghost btn-icon-sm" onclick="showToast('İş detayları: ${job.id}', 'info')">👁</button></td>
+    </tr>`;
+  });
+}
+
+renderJobs(DemoData.jobs);
+
+function filterJobs() {
+  const u = document.getElementById('filterUrgency').value;
+  const s = document.getElementById('filterStatus').value;
+  const st = document.getElementById('filterStaff').value;
+  const q = document.getElementById('jobSearch').value.toLowerCase();
+  const filtered = DemoData.jobs.filter(j => {
+    return (!u || j.urgency === u) && (!s || j.status === s) && (!st || j.staff === st) &&
+           (!q || j.customer.toLowerCase().includes(q) || j.service.toLowerCase().includes(q) || j.id.toLowerCase().includes(q));
+  });
+  renderJobs(filtered);
+}
+
+function createJob(e) {
+  e.preventDefault();
+  const newJob = {
+    id: 'EP-2024-' + (147 + Math.floor(Math.random()*100)),
+    customer: document.getElementById('jobCustomer').value,
+    service: document.getElementById('jobService').value,
+    address: document.getElementById('jobAddress').value,
+    date: document.getElementById('jobDate').value.split('-').reverse().join(' ') + ' 2024',
+    time: document.getElementById('jobTime').value,
+    staff: document.getElementById('jobStaff').value.split(' ').map(w => w[0]).join('.') + '.',
+    urgency: document.getElementById('jobUrgency').value,
+    status: 'Planlandı',
+    amount: 0
+  };
+  DemoData.jobs.unshift(newJob);
+  renderJobs(DemoData.jobs);
+  ModalManager.close('jobModal');
+  showToast('İş emri oluşturuldu: ' + newJob.id, 'success');
+}
+</script>
+</body>
+</html>

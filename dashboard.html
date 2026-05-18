@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="page_title">ElectroPro — Admin Dashboard</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+.dashboard { display:flex; min-height:100vh; }
+.sidebar-brand-icon { width:40px; height:40px; border-radius:var(--radius-md); background:linear-gradient(135deg,var(--yellow-500),var(--yellow-600)); display:flex; align-items:center; justify-content:center; font-size:20px; }
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--space-4); margin-bottom:var(--space-6); }
+.chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(400px,1fr)); gap:var(--space-6); }
+.quick-actions { display:flex; gap:var(--space-3); flex-wrap:wrap; margin-bottom:var(--space-6); }
+.recent-table { margin-top:var(--space-6); }
+.toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{padding:12px 20px;border-radius:var(--radius-md);font-size:var(--text-sm);font-weight:500;color:white;box-shadow:var(--shadow-lg);animation:toastIn 0.3s ease;max-width:320px;}
+.toast.error{background:var(--error-500);} .toast.success{background:var(--success-500);} .toast.info{background:var(--info-500);}
+@keyframes toastIn{from{transform:translateX(120%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">⚡</div>
+      <div class="sidebar-brand-text">ElectroPro</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="sidebar-nav-item active"><span class="nav-icon">📊</span><span data-i18n="nav_dashboard">Dashboard</span></a>
+      <a href="electropro-jobs.html" class="sidebar-nav-item"><span class="nav-icon">🔧</span><span data-i18n="nav_jobs">İş Emirleri</span></a>
+      <a href="electropro-customers.html" class="sidebar-nav-item"><span class="nav-icon">👥</span><span data-i18n="nav_customers">Müşteriler</span></a>
+      <a href="electropro-services.html" class="sidebar-nav-item"><span class="nav-icon">⚡</span><span data-i18n="nav_services">Hizmetler</span></a>
+      <a href="electropro-staff.html" class="sidebar-nav-item"><span class="nav-icon">👷</span><span data-i18n="nav_staff">Personel</span></a>
+      <a href="electropro-inventory.html" class="sidebar-nav-item"><span class="nav-icon">📦</span><span data-i18n="nav_inventory">Stok</span></a>
+      <a href="electropro-equipment.html" class="sidebar-nav-item"><span class="nav-icon">🚐</span><span data-i18n="nav_equipment">Ekipman</span></a>
+      <a href="electropro-quotes.html" class="sidebar-nav-item"><span class="nav-icon">📋</span><span data-i18n="nav_quotes">Teklifler</span></a>
+      <a href="electropro-calendar.html" class="sidebar-nav-item"><span class="nav-icon">📅</span><span data-i18n="nav_calendar">Takvim</span></a>
+      <a href="electropro-maintenance.html" class="sidebar-nav-item"><span class="nav-icon">🔔</span><span data-i18n="nav_maintenance">Bakım</span></a>
+      <a href="electropro-reports.html" class="sidebar-nav-item"><span class="nav-icon">📈</span><span data-i18n="nav_reports">Raporlar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="Auth.logout()">
+        <span>🚪</span> <span data-i18n="nav_logout">Çıkış</span>
+      </button>
+      <div style="margin-top:8px; font-size:10px; color:var(--text-muted);">© 2024 ElectroPro BV</div>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1 data-i18n="page_title">Dashboard</h1>
+        <p style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;" id="welcomeText">Hoş geldiniz, Mehmet Yılmaz</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-secondary btn-sm" onclick="ThemeManager.toggle()">🌓</button>
+        <button class="btn btn-secondary btn-sm" onclick="I18n.toggle()">🌐</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_jobs">Aktif İş</div>
+          <div class="stat-value" data-target="12" data-suffix="">0</div>
+          <div class="stat-change up">↑ 3 bu hafta</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_revenue">Aylık Gelir</div>
+          <div class="stat-value" data-target="28500" data-prefix="€" data-suffix="">0</div>
+          <div class="stat-change up">↑ 12% vs geçen ay</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_customers">Müşteriler</div>
+          <div class="stat-value" data-target="15" data-suffix="">0</div>
+          <div class="stat-change up">↑ 2 yeni</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_emergency">Acil Çağrı</div>
+          <div class="stat-value" data-target="3" style="color:var(--error-500);">0</div>
+          <div class="stat-change down">↑ bekleyen</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_completion">Tamamlanma</div>
+          <div class="stat-value" data-target="94" data-suffix="%">0</div>
+          <div class="stat-change up">↑ 2% artış</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="quick-actions">
+        <a href="electropro-jobs.html" class="btn btn-primary"><span>➕</span> <span data-i18n="btn_new_job">Yeni İş</span></a>
+        <a href="electropro-quotes.html" class="btn btn-secondary"><span>📋</span> <span data-i18n="btn_new_quote">Teklif</span></a>
+        <a href="electropro-customers.html" class="btn btn-secondary"><span>👤</span> <span data-i18n="btn_new_customer">Müşteri</span></a>
+        <button class="btn btn-secondary" onclick="showToast('Rapor oluşturuluyor...', 'info')"><span>📄</span> <span data-i18n="btn_report">Rapor</span></button>
+      </div>
+
+      <!-- Charts -->
+      <div class="chart-grid">
+        <div class="card">
+          <h4 style="margin-bottom:16px;" data-i18n="chart_revenue">Gelir — Son 6 Ay</h4>
+          <canvas id="revenueChart" height="180"></canvas>
+        </div>
+        <div class="card">
+          <h4 style="margin-bottom:16px;" data-i18n="chart_jobs">İş Dağılımı — Kategori</h4>
+          <canvas id="jobsChart" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Jobs -->
+      <div class="recent-table">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h4 data-i18n="recent_jobs">Son İş Emirleri</h4>
+          <a href="electropro-jobs.html" class="btn btn-ghost btn-sm" data-i18n="btn_view_all">Tümünü Gör →</a>
+        </div>
+        <div class="table-container">
+          <table id="recentJobsTable">
+            <thead><tr><th>ID</th><th>Müşteri</th><th>Hizmet</th><th>Tarih</th><th>Teknisyen</th><th>Aciliyet</th><th>Durum</th><th>Tutar</th></tr></thead>
+            <tbody id="recentJobsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+const EP_I18N = {
+  tr: {
+    page_title: 'Dashboard', nav_dashboard: 'Dashboard', nav_jobs: 'İş Emirleri', nav_customers: 'Müşteriler', nav_services: 'Hizmetler',
+    nav_staff: 'Personel', nav_inventory: 'Stok', nav_equipment: 'Ekipman', nav_quotes: 'Teklifler', nav_calendar: 'Takvim',
+    nav_maintenance: 'Bakım', nav_reports: 'Raporlar', nav_logout: 'Çıkış',
+    stat_jobs: 'Aktif İş', stat_revenue: 'Aylık Gelir', stat_customers: 'Müşteriler', stat_emergency: 'Acil Çağrı', stat_completion: 'Tamamlanma',
+    btn_new_job: 'Yeni İş', btn_new_quote: 'Teklif', btn_new_customer: 'Müşteri', btn_report: 'Rapor',
+    chart_revenue: 'Gelir — Son 6 Ay', chart_jobs: 'İş Dağılımı — Kategori', recent_jobs: 'Son İş Emirleri', btn_view_all: 'Tümünü Gör →'
+  },
+  en: {
+    page_title: 'Dashboard', nav_dashboard: 'Dashboard', nav_jobs: 'Work Orders', nav_customers: 'Customers', nav_services: 'Services',
+    nav_staff: 'Staff', nav_inventory: 'Inventory', nav_equipment: 'Equipment', nav_quotes: 'Quotes', nav_calendar: 'Calendar',
+    nav_maintenance: 'Maintenance', nav_reports: 'Reports', nav_logout: 'Logout',
+    stat_jobs: 'Active Jobs', stat_revenue: 'Monthly Revenue', stat_customers: 'Customers', stat_emergency: 'Emergency Calls', stat_completion: 'Completion',
+    btn_new_job: 'New Job', btn_new_quote: 'Quote', btn_new_customer: 'Customer', btn_report: 'Report',
+    chart_revenue: 'Revenue — Last 6 Months', chart_jobs: 'Job Distribution — Category', recent_jobs: 'Recent Work Orders', btn_view_all: 'View All →'
+  }
+};
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// Populate recent jobs
+const tbody = document.getElementById('recentJobsBody');
+DemoData.jobs.slice(0, 6).forEach(job => {
+  const urgencyClass = job.urgency === 'Acil' ? 'badge-emergency' : job.urgency === 'Standart' ? 'badge-standard' : 'badge-pending';
+  const statusClass = job.status === 'Tamamlandı' ? 'badge-done' : job.status === 'Devam Ediyor' ? 'badge-urgent' : 'badge-pending';
+  tbody.innerHTML += `<tr>
+    <td><strong>${job.id}</strong></td>
+    <td>${job.customer}</td>
+    <td>${job.service}</td>
+    <td>${job.date}</td>
+    <td>${job.staff}</td>
+    <td><span class="badge ${urgencyClass}">${job.urgency}</span></td>
+    <td><span class="badge ${statusClass}">${job.status}</span></td>
+    <td><strong>€${job.amount}</strong></td>
+  </tr>`;
+});
+
+// Charts
+const ctxRev = document.getElementById('revenueChart').getContext('2d');
+new Chart(ctxRev, {
+  type: 'line',
+  data: {
+    labels: ['Ara', 'Oca', 'Şub', 'Mar', 'Nis', 'May'],
+    datasets: [{
+      label: 'Gelir (€)',
+      data: [18500, 21200, 19800, 24500, 26200, 28500],
+      borderColor: '#eab308', backgroundColor: 'rgba(234,179,8,0.1)',
+      borderWidth: 3, fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#eab308'
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: 'rgba(148,163,184,0.1)' } }, x: { grid: { display: false } } } }
+});
+
+const ctxJob = document.getElementById('jobsChart').getContext('2d');
+new Chart(ctxJob, {
+  type: 'doughnut',
+  data: {
+    labels: ['Elektrik', 'Tesisat', 'HVAC', 'Bakım'],
+    datasets: [{
+      data: [45, 28, 18, 9],
+      backgroundColor: ['#eab308', '#3b82f6', '#10b981', '#f59e0b'],
+      borderWidth: 0, hoverOffset: 8
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 16 } } }, cutout: '65%' }
+});
+
+// Animate counters
+setTimeout(animateCounters, 300);
+</script>
+</body>
+</html>
